@@ -1,0 +1,3 @@
+# GPUI 0.3 uses std APIs that Rust 1.98 does not have yet.
+[toolchain]
+channel = "1.100.1"

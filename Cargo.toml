@@ -1,0 +1,52 @@
+[package]
+name = "dataview"
+version = "0.1.0"
+edition = "2024"
+description = "Desktop client for databases, NATS, S3 and HTTP"
+license = "MIT"
+publish = false
+
+[dependencies]
+anyhow = "1"
+async-nats = "0.53"
+aws-sdk-s3 = "1.166"
+aws-smithy-http-client = { version = "1.5", features = ["rustls-ring"] }
+aws-smithy-runtime-api = "1.19"
+async-trait = "0.1"
+bigdecimal = "0.4"
+dirs = "6"
+futures = "0.3"
+gpui = "0.3"
+gpui_platform = { version = "0.3", features = ["font-kit", "wayland", "x11"] }
+html5ever = "0.40"
+keyring = "4.2"
+markup5ever_rcdom = "0.40"
+num-bigint = "0.4"
+redis = { version = "1.8", features = ["tokio-rustls-comp", "cluster-async", "tls-rustls-insecure"] }
+reqwest = { version = "0.13", features = ["brotli", "deflate", "gzip", "multipart", "query", "stream", "zstd"] }
+roxmltree = "0.21"
+russh = "0.66"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-native-certs = "0.8"
+scylla = { version = "1.10", features = ["rustls-023", "time-03", "num-bigint-04", "bigdecimal-04"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+time = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "fs", "io-util"] }
+tokio-postgres = "0.7"
+tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
+unicode-segmentation = "1"
+url = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+# Dependencies are big; skip their debug info so builds stay quick and small.
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+strip = true

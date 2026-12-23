@@ -1,0 +1,7 @@
+# Lets the program start on a Windows without the Visual C++ runtime.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Spares Windows builds the NASM assembler.
+[env]
+AWS_LC_SYS_PREBUILT_NASM = "1"

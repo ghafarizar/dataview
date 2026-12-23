@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dataview
+Comment=Browse databases, NATS and S3, and send HTTP requests
+Exec=dataview
+Icon=dataview
+Categories=Development;Database;
+StartupWMClass=dataview

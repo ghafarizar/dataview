@@ -1,0 +1,96 @@
+name: Release
+
+# A tag such as v0.1.0 builds everything and prepares a draft release. Started by hand, it only builds.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the tag with Cargo.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version"
+            exit 1
+          fi
+
+  ubuntu:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: packaging/ubuntu/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ubuntu
+          path: target/dist
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: cargo build --release --locked
+      - run: mkdir -p target/dist && cp target/release/dataview.exe target/dist/dataview-windows-x64.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: target/dist
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    # Nobody has tried this build yet, so it must not hold back the others.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - run: packaging/macos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: target/dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [ubuntu, windows, macos]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          {
+            echo "- **Ubuntu 22.04 or newer:** \`dataview-ubuntu-x64.deb\`, install it with \`sudo apt install ./dataview-ubuntu-x64.deb\`"
+            echo "- **Windows 10 or newer:** \`dataview-windows-x64.exe\`. It is not signed, so Windows may ask before it starts."
+            if [ -f dataview-macos-arm64.zip ]; then
+              echo "- **macOS on Apple silicon, untested:** \`dataview-macos-arm64.zip\`. It is not signed, see the README for how to open it."
+            fi
+          } > /tmp/notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Dataview $GITHUB_REF_NAME" \
+            --notes-file /tmp/notes.md --generate-notes -- *

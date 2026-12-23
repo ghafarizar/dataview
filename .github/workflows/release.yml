@@ -69,7 +69,10 @@ jobs:
 
   release:
     needs: [ubuntu, windows, macos]
-    if: github.ref_type == 'tag'
+    # Without !cancelled() this is skipped when GitHub has no free Mac, which ends that job as cancelled.
+    if: >-
+      !cancelled() && github.ref_type == 'tag'
+      && needs.ubuntu.result == 'success' && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
